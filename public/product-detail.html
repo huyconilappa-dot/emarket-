@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chi tiết sản phẩm - eMarket</title>
+    <link rel="stylesheet" href="/shop.css" />
+    <style>
+      .pd-wrap {
+        max-width: 960px;
+        margin: 20px auto;
+        padding: 0 12px;
+      }
+      .pd-main {
+        display: flex;
+        gap: 24px;
+        background: #fff;
+        border-radius: 10px;
+        padding: 20px;
+        flex-wrap: wrap;
+      }
+      .pd-img {
+        width: 320px;
+        max-width: 100%;
+        aspect-ratio: 1;
+        background: #fafafa;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 96px;
+        overflow: hidden;
+      }
+      .pd-img img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .pd-info {
+        flex: 1;
+        min-width: 260px;
+      }
+      .pd-info h1 {
+        font-size: 22px;
+        margin: 0 0 8px;
+      }
+      .pd-price {
+        font-size: 28px;
+        font-weight: 700;
+        color: #ee4d2d;
+        margin: 12px 0;
+      }
+      .pd-price small {
+        font-size: 15px;
+        color: #999;
+        text-decoration: line-through;
+        margin-left: 8px;
+        font-weight: 400;
+      }
+      .pd-price .off {
+        font-size: 13px;
+        background: #ee4d2d;
+        color: #fff;
+        border-radius: 4px;
+        padding: 2px 6px;
+        margin-left: 8px;
+      }
+      .pd-meta {
+        color: #555;
+        font-size: 14px;
+        line-height: 1.9;
+      }
+      .pd-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+      .pd-actions button {
+        padding: 12px 22px;
+        font-size: 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        border: 1px solid #ee4d2d;
+      }
+      .pd-add {
+        background: #fff;
+        color: #ee4d2d;
+      }
+      .pd-buy {
+        background: #ee4d2d;
+        color: #fff;
+      }
+      .pd-rel {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .pd-rel a {
+        background: #fff;
+        border-radius: 8px;
+        padding: 10px;
+        text-decoration: none;
+        color: #222;
+        font-size: 13px;
+      }
+      .pd-rel b {
+        color: #ee4d2d;
+        display: block;
+        margin-top: 4px;
+      }
+      #pdToast {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #222;
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 6px;
+        display: none;
+        z-index: 9;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="shop-header">
+      <div class="shop-header-inner">
+        <a href="/shop.html" class="shop-logo">🛒 eMarket</a>
+        <div class="header-actions">
+          <a href="/shop.html">← Tiếp tục mua</a>
+          <a href="/shop.html"
+            >🛍️ Giỏ <span id="cartBadge" style="display: none"></span
+          ></a>
+        </div>
+      </div>
+    </header>
+
+    <div class="pd-wrap" id="root">
+      <p style="padding: 40px; text-align: center; color: #888">Đang tải...</p>
+    </div>
+    <div id="pdToast"></div>
+
+    <!-- Trang của KHÁCH: không nạp common.js, không gọi requireAuth() (tránh bị đá sang login) -->
+    <script>
+      const API = "/api/shop";
+      const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      const effectivePrice = (p) =>
+        p.discount_percent > 0
+          ? Math.round((p.sell_price * (100 - p.discount_percent)) / 100)
+          : Number(p.sell_price);
+      const fdate = (s) =>
+        s ? String(s).slice(0, 10).split("-").reverse().join("/") : "";
+
+      let cart = [];
+      try {
+        cart = JSON.parse(localStorage.getItem("shop_cart") || "[]");
+      } catch (e) {
+        cart = [];
+      }
+      let product = null;
+
+      function updateBadge() {
+        const t = cart.reduce((s, c) => s + c.qty, 0);
+        const b = document.getElementById("cartBadge");
+        b.textContent = t;
+        b.style.display = t > 0 ? "inline-block" : "none";
+      }
+      function toast(m) {
+        const t = document.getElementById("pdToast");
+        t.textContent = m;
+        t.style.display = "block";
+        clearTimeout(t._tm);
+        t._tm = setTimeout(() => (t.style.display = "none"), 2200);
+      }
+
+      // Cùng cấu trúc phần tử giỏ hàng với shop.html
+      function addToCart() {
+        const p = product;
+        const f = cart.find((c) => c.id === p.id);
+        if (f) f.qty++;
+        else
+          cart.push({
+            id: p.id,
+            name: p.name,
+            price: effectivePrice(p),
+            original: Number(p.sell_price),
+            discount: p.discount_percent || 0,
+            unit: p.unit,
+            qty: 1,
+            cat: p.category_id,
+          });
+        localStorage.setItem("shop_cart", JSON.stringify(cart));
+        updateBadge();
+        toast('Đã thêm "' + p.name + '" vào giỏ');
+      }
+      const buyNow = () => (location.href = "/shop.html?buynow=" + product.id);
+
+      function render(p) {
+        const price = effectivePrice(p);
+        const img = p.image
+          ? `<img src="${esc(p.image)}" alt="${esc(
+              p.name
+            )}" onerror="this.parentNode.textContent='📦'">`
+          : "📦";
+        document.title = p.name + " - eMarket";
+        document.getElementById("root").innerHTML = `
+          <div class="pd-main">
+            <div class="pd-img">${img}</div>
+            <div class="pd-info">
+              <h1>${esc(p.name)} ${p.is_hot ? "🔥" : ""}</h1>
+              <div class="pd-price">${fmt(price)}
+                ${
+                  p.discount_percent > 0
+                    ? `<small>${fmt(p.sell_price)}</small><span class="off">-${
+                        p.discount_percent
+                      }%</span>`
+                    : ""
+                }
+              </div>
+              <div class="pd-meta">
+                <div>Loại hàng: <b>${esc(p.category_name || "-")}</b></div>
+                <div>Đơn vị: <b>${esc(p.unit || "-")}</b></div>
+                <div>Hạn sử dụng: <b>${
+                  p.expiry_date ? fdate(p.expiry_date) : "-"
+                }</b></div>
+                <div>Mã vạch: <b>${esc(p.barcode)}</b></div>
+                <div>Đã bán: <b>${p.sold || 0}</b></div>
+              </div>
+              <div class="pd-actions">
+                <button class="pd-add" onclick="addToCart()">🛒 Thêm vào giỏ</button>
+                <button class="pd-buy" onclick="buyNow()">Mua ngay</button>
+              </div>
+            </div>
+          </div>
+          ${
+            (p.related || []).length
+              ? `<h3 style="margin-top:24px">Sản phẩm cùng loại</h3>
+            <div class="pd-rel">${p.related
+              .map(
+                (r) => `
+              <a href="/product-detail.html?id=${r.id}">${esc(r.name)}<b>${fmt(
+                  effectivePrice(r)
+                )}</b></a>`
+              )
+              .join("")}</div>`
+              : ""
+          }`;
+      }
+
+      async function init() {
+        updateBadge();
+        const id = new URLSearchParams(location.search).get("id");
+        const root = document.getElementById("root");
+        if (!id) {
+          root.innerHTML =
+            '<p style="padding:40px;text-align:center">Thiếu mã sản phẩm. <a href="/shop.html">Về shop</a></p>';
+          return;
+        }
+        try {
+          const res = await fetch(API + "/products/" + encodeURIComponent(id));
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Không tìm thấy sản phẩm");
+          product = data;
+          render(data);
+        } catch (e) {
+          root.innerHTML = `<p style="padding:40px;text-align:center">${esc(
+            e.message
+          )}. <a href="/shop.html">Về shop</a></p>`;
+        }
+      }
+      init();
+    </script>
+  </body>
+</html>

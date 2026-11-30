@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Đăng ký - eMarket</title>
+<link rel="stylesheet" href="/css/style.css"></head>
+<body><div class="login-wrap"><div class="login-box" style="width:440px">
+<h2>📝 Đăng ký khách hàng</h2>
+<div><label>Họ tên *</label><input id="fn" autofocus></div>
+<div style="margin-top:12px"><label>Số điện thoại *</label><input id="ph" placeholder="0901234567"></div>
+<div style="margin-top:12px"><label>Email</label><input id="em" type="email"></div>
+<div style="margin-top:12px"><label>Địa chỉ</label><input id="ad"></div>
+<div style="margin-top:12px"><label>Mật khẩu * (≥6 ký tự)</label><input id="pw" type="password"></div>
+<div style="margin-top:12px"><label>Nhập lại mật khẩu *</label><input id="pw2" type="password"></div>
+<div id="err" style="color:#dc2626;font-size:13px;margin-top:8px;min-height:18px"></div>
+<button class="btn" onclick="doReg()" style="width:100%;margin-top:16px;padding:12px">Đăng ký</button>
+<p style="text-align:center;margin-top:16px;font-size:14px">Đã có? <a href="/login.html" style="color:#1e3a8a;font-weight:600">Đăng nhập</a></p>
+</div></div>
+<script>
+async function doReg(){const err=document.getElementById('err');err.textContent='';
+const fn=document.getElementById('fn').value.trim();const ph=document.getElementById('ph').value.trim();
+const em=document.getElementById('em').value.trim();const ad=document.getElementById('ad').value.trim();
+const pw=document.getElementById('pw').value;const pw2=document.getElementById('pw2').value;
+if(!fn||!ph||!pw){err.textContent='Nhập đủ thông tin';return;}
+if(!/^0\d{9,10}$/.test(ph.replace(/\s/g,''))){err.textContent='SĐT không hợp lệ';return;}
+if(pw.length<6){err.textContent='MK ≥6 ký tự';return;}
+if(pw!==pw2){err.textContent='MK không khớp';return;}
+try{const res=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({fullname:fn,phone:ph,email:em,address:ad,password:pw})});
+const data=await res.json();if(!res.ok){err.textContent=data.error;return;}
+alert('Đăng ký OK! Đăng nhập ngay.');location.href='/login.html';}
+catch(e){err.textContent='Lỗi kết nối';}}
+</script></body></html>

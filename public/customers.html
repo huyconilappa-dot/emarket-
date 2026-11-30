@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Khách hàng - eMarket</title>
+<link rel="stylesheet" href="/css/style.css"></head>
+<body><div id="nav"></div>
+<div class="container"><h1>Quản lý khách hàng</h1>
+<div class="card">
+<div style="display:flex;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap">
+<input id="search" placeholder="Tìm tên/SĐT..." style="max-width:300px" oninput="render()">
+<div style="display:flex;gap:8px">
+<button class="btn btn-success" onclick="exportCSV()">📥 Xuất Excel</button>
+<button class="btn" onclick="openForm()">+ Thêm KH</button></div></div>
+<table id="tbl"><thead><tr>
+<th>Mã</th><th>Tên</th><th>SĐT</th><th>Loại</th><th>Thẻ</th>
+<th class="num">Điểm</th><th class="num">Tổng chi</th><th></th></tr></thead><tbody></tbody></table>
+</div></div>
+<div class="modal-backdrop" id="modal"><div class="modal"><div id="mb"></div></div></div>
+<script src="/js/common.js"></script><script src="/js/customers.js"></script>
+</body></html>

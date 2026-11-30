@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Nhập hàng - Tồn kho</title>
+<link rel="stylesheet" href="/css/style.css"></head>
+<body><div id="nav"></div>
+<div class="container"><h1>Nhập hàng - Tồn kho</h1>
+<div class="stats">
+<div class="stat"><div class="label">Cảnh báo tồn</div><div class="value" id="ac">0</div></div>
+<div class="stat"><div class="label">Mặt hàng</div><div class="value" id="pc">0</div></div>
+</div>
+<div class="card">
+<div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+<button class="btn" onclick="openImp()">+ Lập phiếu nhập</button>
+<button class="btn btn-warning" onclick="showAlerts()">Xem cảnh báo</button>
+<button class="btn btn-secondary" onclick="load()">Xem tất cả</button></div>
+<table id="tbl"><thead><tr>
+<th>Sản phẩm</th><th>Kho</th><th class="num">Tồn</th><th class="num">Min</th><th class="num">Max</th><th>Cảnh báo</th>
+</tr></thead><tbody></tbody></table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal"><div id="mb"></div></div></div>
+<script src="/js/common.js"></script><script src="/js/inventory.js"></script>
+</body></html>

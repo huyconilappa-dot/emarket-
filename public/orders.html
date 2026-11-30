@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Đơn hàng - eMarket</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <div id="nav"></div>
+    <div class="container">
+      <h1>Quản lý đơn hàng</h1>
+      <div class="card">
+        <div class="form-row">
+          <div>
+            <label>Trạng thái</label>
+            <select id="fs" onchange="load()">
+              <option value="">Tất cả</option>
+              <option value="pending">Chờ xử lý</option>
+              <option value="processing">Đang xử lý</option>
+              <option value="completed">Hoàn tất</option>
+              <option value="cancelled">Đã hủy</option>
+            </select>
+          </div>
+        </div>
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Khách</th>
+              <th class="num">Tổng</th>
+              <th>Trạng thái</th>
+              <th>Ngày</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="orderBody">
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 20px">
+                Đang tải dữ liệu...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal">
+      <div class="modal">
+        <div id="mb"></div>
+      </div>
+    </div>
+
+    <script src="/js/common.js"></script>
+    <script src="/js/orders.js"></script>
+  </body>
+</html>

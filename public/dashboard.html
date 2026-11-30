@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Tổng quan - eMarket</title>
+<link rel="stylesheet" href="/css/style.css"></head>
+<body><div id="nav"></div>
+<div class="container"><h1>Tổng quan</h1>
+<div class="stats">
+<div class="stat"><div class="label">Doanh thu hôm nay</div><div class="value" id="tr">0đ</div></div>
+<div class="stat"><div class="label">Đơn hôm nay</div><div class="value" id="to">0</div></div>
+<div class="stat"><div class="label">Doanh thu tháng</div><div class="value" id="mr">0đ</div></div>
+<div class="stat"><div class="label">Khách hàng</div><div class="value" id="cc">0</div></div>
+<div class="stat"><div class="label">Sản phẩm</div><div class="value" id="pc">0</div></div>
+<div class="stat"><div class="label">Tồn kho thấp</div><div class="value" id="ls" style="color:#dc2626">0</div></div>
+</div>
+<div class="card"><h2>Chức năng nhanh</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px">
+<a href="/orders.html" class="btn" style="text-align:center;padding:20px">📦 Xử lý đơn</a>
+<a href="/inventory.html" class="btn" style="text-align:center;padding:20px">📥 Nhập hàng</a>
+<a href="/reports.html" class="btn" style="text-align:center;padding:20px">📊 Báo cáo</a>
+<a href="/shop.html" class="btn btn-secondary" style="text-align:center;padding:20px">🛍️ Shop</a>
+</div></div>
+<div class="card"><h2>Đơn gần đây</h2>
+<table id="ro"><thead><tr><th>Mã</th><th>Khách</th><th class="num">Tổng</th><th>Trạng thái</th><th>Ngày</th></tr></thead><tbody></tbody></table>
+</div></div>
+<script src="/js/common.js"></script>
+<script>
+if(!requireAuth())throw 0;
+document.getElementById('nav').innerHTML=renderNav('dashboard');
+(async()=>{try{const s=await api('/reports/summary');
+document.getElementById('tr').textContent=formatMoney(s.today.revenue);
+document.getElementById('to').textContent=s.today.orders;
+document.getElementById('mr').textContent=formatMoney(s.month.revenue);
+document.getElementById('cc').textContent=s.customers;
+document.getElementById('pc').textContent=s.products;
+document.getElementById('ls').textContent=s.lowStock;
+const o=await api('/orders');
+document.querySelector('#ro tbody').innerHTML=o.slice(0,10).map(x=>`<tr>
+<td>${x.order_code}</td><td>${x.customer_name||'Khách lẻ'}</td>
+<td class="num">${formatMoney(x.total)}</td><td>${statusBadge(x.status)}</td>
+<td>${formatDate(x.created_at)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:#888">Chưa có đơn</td></tr>';
+}catch(e){showToast(e.message,true);}})();
+</script></body></html>

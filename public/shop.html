@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>eMarket - Mua sắm online</title>
+    <link rel="stylesheet" href="/shop.css" />
+  </head>
+  <body>
+    <header class="shop-header">
+      <div class="shop-header-inner">
+        <a href="/shop.html" class="shop-logo">🛒 eMarket</a>
+        <div class="shop-search">
+          <input
+            id="searchInput"
+            placeholder="Tìm sản phẩm..."
+            autocomplete="off"
+          />
+          <button onclick="doSearch()">Tìm</button>
+        </div>
+        <div class="header-actions">
+          <a href="/track.html">📦 <span class="txt">Theo dõi</span></a>
+          <a
+            href="#"
+            class="cart-btn"
+            onclick="event.preventDefault();openCart()"
+            >🛍️ <span class="txt">Giỏ</span>
+            <span class="cart-badge" id="cartBadge" style="display: none"
+              >0</span
+            ></a
+          >
+          <div id="userArea"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="banner">
+      <div>
+        <h1>Freeship đơn từ 100.000đ 🎉</h1>
+        <p>Hàng chính hãng · Giao nhanh 2h · Đổi trả 7 ngày</p>
+      </div>
+      <div class="banner-emoji">🛍️</div>
+    </div>
+
+    <div class="cats-wrap">
+      <div class="cats-title">Danh mục</div>
+      <div class="cats-scroll" id="cats"></div>
+    </div>
+
+    <div class="filter-bar">
+      <span class="label">Sắp xếp:</span>
+      <button class="filter-btn active" data-sort="" onclick="setSort('',this)">
+        Mới nhất
+      </button>
+      <button
+        class="filter-btn"
+        data-sort="price_asc"
+        onclick="setSort('price_asc',this)"
+      >
+        Giá ↑
+      </button>
+      <button
+        class="filter-btn"
+        data-sort="price_desc"
+        onclick="setSort('price_desc',this)"
+      >
+        Giá ↓
+      </button>
+      <button
+        class="filter-btn"
+        data-sort="sold"
+        onclick="setSort('sold',this)"
+      >
+        Bán chạy
+      </button>
+      <span class="result-count" id="resultCount"></span>
+    </div>
+
+    <div class="product-grid" id="grid"></div>
+
+    <div class="drawer-backdrop" id="backdrop" onclick="closeCart()"></div>
+    <div class="drawer" id="drawer">
+      <div class="drawer-head">
+        <h3 id="drawerTitle">🛍️ Giỏ hàng</h3>
+        <button onclick="closeCart()">×</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-foot" id="drawerFoot"></div>
+    </div>
+    <div class="shop-toast" id="toast"></div>
+
+    <script>
+      const API = "/api/shop";
+      let categories = [],
+        activeCat = null,
+        sortBy = "",
+        searchQuery = "";
+      let cart = JSON.parse(localStorage.getItem("shop_cart") || "[]");
+      let buyNowItem = null,
+        appliedPromo = null;
+
+      const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
+      const catEmoji = (id) =>
+        ({ 1: "🍚", 2: "🥤", 3: "🍪", 4: "🧴", 5: "🧂", 6: "🥬", 7: "🥩" }[
+          id
+        ] || "📦");
+
+      function saveCart() {
+        localStorage.setItem("shop_cart", JSON.stringify(cart));
+        updateBadge();
+      }
+      function updateBadge() {
+        const t = cart.reduce((s, c) => s + c.qty, 0);
+        const b = document.getElementById("cartBadge");
+        b.textContent = t;
+        b.style.display = t > 0 ? "inline-block" : "none";
+      }
+      function showToast(m, e) {
+        const t = document.getElementById("toast");
+        t.textContent = m;
+        t.className = "shop-toast show" + (e ? " error" : "");
+        clearTimeout(t._tm);
+        t._tm = setTimeout(() => t.classList.remove("show"), 2500);
+      }
+
+      // ĐỌC THÔNG TIN KHÁCH TỪ LOCALSTORAGE (KHÔNG DÙNG COMMON.JS)
+      function currentCustomer() {
+        try {
+          return JSON.parse(localStorage.getItem("customer_user") || "null");
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function renderUser() {
+        const u = currentCustomer();
+        const el = document.getElementById("userArea");
+        if (u) {
+          el.innerHTML = `<a href="/account.html" style="display:flex;align-items:center;gap:6px;color:#fff">
+      👤 <span class="txt">${u.fullname}</span></a>`;
+        } else {
+          el.innerHTML = `<a href="/login.html" style="color:#fff">👤 <span class="txt">Đăng nhập</span></a>`;
+        }
+      }
+
+      async function loadCategories() {
+        categories = await fetch(API + "/categories").then((r) => r.json());
+        const allC = categories.reduce((s, c) => s + c.count, 0);
+        document.getElementById("cats").innerHTML =
+          `<div class="cat-item ${
+            !activeCat ? "active" : ""
+          }" onclick="setCat(null)">
+    <div class="emoji">🏪</div><div class="name">Tất cả</div><div class="count">${allC} SP</div></div>` +
+          categories
+            .map(
+              (c) => `<div class="cat-item ${
+                activeCat === c.id ? "active" : ""
+              }" onclick="setCat(${c.id})">
+    <div class="emoji">${catEmoji(c.id)}</div><div class="name">${
+                c.name
+              }</div><div class="count">${c.count} SP</div></div>`
+            )
+            .join("");
+      }
+
+      async function loadProducts() {
+        const p = new URLSearchParams();
+        if (activeCat) p.set("category_id", activeCat);
+        if (sortBy) p.set("sort", sortBy);
+        if (searchQuery) p.set("q", searchQuery);
+
+        const rows = await fetch(API + "/products?" + p).then((r) => r.json());
+        document.getElementById("resultCount").textContent =
+          rows.length + " sản phẩm";
+        const g = document.getElementById("grid");
+
+        if (!rows.length) {
+          g.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div><div>Không tìm thấy</div></div>`;
+          return;
+        }
+
+        g.innerHTML = rows
+          .map((prod) => {
+            const fp =
+              prod.discount_percent > 0
+                ? Math.round(
+                    (prod.sell_price * (100 - prod.discount_percent)) / 100
+                  )
+                : prod.sell_price;
+            const sv = prod.discount_percent > 0 ? prod.sell_price - fp : 0;
+            return `<div class="pcard" onclick="location.href='/product-detail.html?id=${
+              prod.id
+            }'">
+      ${prod.is_hot ? '<div class="hot-badge">🔥 HOT</div>' : ""}
+      ${
+        prod.discount_percent > 0
+          ? `<div class="discount-badge">-${prod.discount_percent}%</div>`
+          : ""
+      }
+      <div class="pcard-img"><img src="${prod.image || "/images/1.jpg"}" alt="${
+              prod.name
+            }" style="width:100%; height:100%; object-fit:cover;"></div>
+      <div class="pcard-body">
+        <div class="pcard-name">${prod.name}</div>
+        <div class="pcard-meta"><span>⭐ 4.${Math.floor(
+          Math.random() * 9
+        )}</span><span>Đã bán ${prod.sold}</span></div>
+        <div class="price-row"><span class="price-current">${fmt(fp)}</span>
+          ${
+            prod.discount_percent > 0
+              ? `<span class="price-original">${fmt(prod.sell_price)}</span>`
+              : ""
+          }
+        </div>
+        ${sv > 0 ? `<div class="saving-tag">Tiết kiệm ${fmt(sv)}</div>` : ""}
+        <button class="pcard-add" onclick="event.stopPropagation(); addToCart(${JSON.stringify(
+          prod
+        ).replace(/'/g, "&#39;")})">🛒 Thêm vào giỏ</button>
+      </div>
+    </div>`;
+          })
+          .join("");
+      }
+
+      function setCat(id) {
+        activeCat = id;
+        loadCategories();
+        loadProducts();
+      }
+      function setSort(s, btn) {
+        sortBy = s;
+        document
+          .querySelectorAll(".filter-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        loadProducts();
+      }
+
+      let sTimer;
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        clearTimeout(sTimer);
+        searchQuery = e.target.value.trim();
+        sTimer = setTimeout(loadProducts, 350);
+      });
+      function doSearch() {
+        searchQuery = document.getElementById("searchInput").value.trim();
+        loadProducts();
+      }
+
+      function effectivePrice(p) {
+        return p.discount_percent > 0
+          ? Math.round((p.sell_price * (100 - p.discount_percent)) / 100)
+          : Number(p.sell_price);
+      }
+
+      function addToCart(p) {
+        const f = cart.find((c) => c.id === p.id);
+        if (f) f.qty++;
+        else
+          cart.push({
+            id: p.id,
+            name: p.name,
+            price: effectivePrice(p),
+            original: Number(p.sell_price),
+            discount: p.discount_percent || 0,
+            unit: p.unit,
+            qty: 1,
+            cat: p.category_id,
+          });
+        saveCart();
+        showToast('Đã thêm "' + p.name + '"');
+      }
+      function activeItems() {
+        return buyNowItem ? [buyNowItem] : cart;
+      }
+      function openCart() {
+        document.getElementById("backdrop").classList.add("show");
+        document.getElementById("drawer").classList.add("show");
+        renderCart();
+      }
+      function closeCart() {
+        document.getElementById("backdrop").classList.remove("show");
+        document.getElementById("drawer").classList.remove("show");
+        buyNowItem = null;
+      }
+
+      function renderCart() {
+        const items = activeItems();
+        document.getElementById("drawerTitle").textContent = buyNowItem
+          ? "⚡ Mua ngay"
+          : "🛍️ Giỏ hàng";
+        const body = document.getElementById("drawerBody"),
+          foot = document.getElementById("drawerFoot");
+        if (!items.length) {
+          body.innerHTML = `<div class="empty-state"><div class="icon">🛒</div><div>Giỏ trống</div></div>`;
+          foot.innerHTML = "";
+          return;
+        }
+
+        body.innerHTML = items
+          .map(
+            (c, i) => `<div class="cart-line">
+    <div class="thumb">${catEmoji(c.cat)}</div>
+    <div class="info">
+      <div class="name">${c.name}</div>
+      <div class="price">${fmt(c.price)}</div>
+      <div class="qty-ctrl">
+        <button onclick="changeQty(${i},-1)">−</button><span>${
+              c.qty
+            }</span><button onclick="changeQty(${i},1)">+</button>
+      </div>
+    </div>
+    <button class="del-btn" onclick="removeItem(${i})">×</button></div>`
+          )
+          .join("");
+
+        const st = items.reduce((s, c) => s + c.price * c.qty, 0);
+        foot.innerHTML = `<div class="drawer-total">Tổng: ${fmt(st)}</div>
+    <button class="btn btn-block" onclick="showCheckout()">Đặt hàng →</button>`;
+      }
+
+      function changeQty(i, d) {
+        appliedPromo = null;
+        const items = activeItems();
+        items[i].qty += d;
+        if (items[i].qty <= 0) {
+          if (buyNowItem) {
+            buyNowItem = null;
+            closeCart();
+            return;
+          }
+          items.splice(i, 1);
+        }
+        if (!buyNowItem) saveCart();
+        renderCart();
+        if (document.getElementById("ck_name")) showCheckout();
+      }
+
+      function removeItem(i) {
+        appliedPromo = null;
+        const items = activeItems();
+        items.splice(i, 1);
+        if (buyNowItem && !items.length) {
+          buyNowItem = null;
+          closeCart();
+          return;
+        }
+        if (!buyNowItem) saveCart();
+        renderCart();
+      }
+
+      function renderSummary(st, td, pd) {
+        const t = Math.max(0, st - td - pd);
+        return `<div class="row"><span>Tạm tính</span><span>${fmt(
+          st
+        )}</span></div>
+    ${
+      td > 0
+        ? `<div class="row" style="color:#16a34a"><span>Giảm loại KH</span><span>-${fmt(
+            td
+          )}</span></div>`
+        : ""
+    }
+    ${
+      pd > 0
+        ? `<div class="row" style="color:#16a34a"><span>Mã ${
+            appliedPromo ? appliedPromo.code : ""
+          }</span><span>-${fmt(pd)}</span></div>`
+        : ""
+    }
+    <div class="row"><span>Ship</span><span style="color:#16a34a">Miễn phí</span></div>
+    <div class="row total"><span>Tổng</span><span>${fmt(t)}</span></div>`;
+      }
+
+      function showCheckout() {
+        const items = activeItems();
+        const st = items.reduce((s, c) => s + c.price * c.qty, 0);
+        const cust = currentCustomer();
+
+        document.getElementById("drawerTitle").textContent =
+          "📋 Thông tin đặt hàng";
+        document.getElementById("drawerBody").innerHTML = `
+    <div style="margin-bottom: 20px; background: #fafafa; padding: 12px; border-radius: 8px;">
+      <h4 style="margin-bottom: 10px; font-size: 14px; color: #333;">Sản phẩm đã chọn</h4>
+      ${items
+        .map(
+          (c, i) => `
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #ddd; padding: 10px 0;">
+          <div style="flex: 1; padding-right: 10px;">
+            <div style="font-size: 13px; font-weight: 600;">${c.name}</div>
+            <div style="font-size: 13px; color: #ee4d2d; font-weight: bold;">${fmt(
+              c.price
+            )}</div>
+          </div>
+          <div class="qty-ctrl" style="margin-top: 0;">
+            <button onclick="changeQty(${i}, -1)">−</button><span>${
+            c.qty
+          }</span><button onclick="changeQty(${i}, 1)">+</button>
+          </div>
+        </div>`
+        )
+        .join("")}
+    </div>
+    <div class="ck-form">
+      <label>Họ tên *</label><input id="ck_name" value="${
+        cust ? cust.fullname : ""
+      }" placeholder="Nguyễn Văn A">
+      <label>SĐT *</label><input id="ck_phone" value="${
+        cust ? cust.phone : ""
+      }" placeholder="0901234567">
+      <label>Địa chỉ</label><textarea id="ck_addr" rows="2"></textarea>
+      <label>Ghi chú</label><textarea id="ck_note" rows="2"></textarea>
+      <label>Thanh toán</label><select id="ck_pay"><option value="COD">COD</option></select>
+      <label>Mã khuyến mãi</label>
+      <div style="display:flex;gap:6px">
+        <input id="ck_promo" style="flex:1;text-transform:uppercase" value="${
+          appliedPromo ? appliedPromo.code : ""
+        }">
+        <button class="btn btn-outline" onclick="applyPromo()" style="white-space:nowrap">Áp dụng</button>
+      </div>
+      <div id="promoMsg" style="font-size:13px;margin-top:6px;min-height:18px">
+        ${
+          appliedPromo
+            ? `<span style="color:#16a34a">✓ Đã áp dụng: -${fmt(
+                appliedPromo.discount
+              )}</span>`
+            : ""
+        }
+      </div>
+    </div>
+    <div class="ck-summary" id="ckSummary">${renderSummary(
+      st,
+      0,
+      appliedPromo ? appliedPromo.discount : 0
+    )}</div>`;
+
+        document.getElementById(
+          "drawerFoot"
+        ).innerHTML = `<div style="display:flex;gap:8px">
+    <button class="btn btn-outline" style="flex:1" onclick="renderCart()">← Quay lại</button>
+    <button class="btn" style="flex:2" onclick="placeOrder()">Đặt hàng</button></div>`;
+      }
+
+      async function applyPromo() {
+        const code = document.getElementById("ck_promo").value.trim();
+        const phone = document.getElementById("ck_phone").value.trim();
+        const msg = document.getElementById("promoMsg");
+        if (!code) {
+          msg.innerHTML = '<span style="color:#dc2626">Nhập mã</span>';
+          return;
+        }
+
+        const items = activeItems();
+        const st = items.reduce((s, c) => s + c.price * c.qty, 0);
+        msg.innerHTML = '<span style="color:#888">Đang kiểm tra...</span>';
+
+        try {
+          const res = await fetch(API + "/check-promo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, subtotal: st, phone }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+
+          appliedPromo = { code: data.code, discount: data.discount };
+          msg.innerHTML = `<span style="color:#16a34a">✓ -${fmt(
+            data.discount
+          )}</span>`;
+          document.getElementById("ckSummary").innerHTML = renderSummary(
+            st,
+            0,
+            data.discount
+          );
+        } catch (e) {
+          appliedPromo = null;
+          msg.innerHTML = `<span style="color:#dc2626">✗ ${e.message}</span>`;
+          document.getElementById("ckSummary").innerHTML = renderSummary(
+            st,
+            0,
+            0
+          );
+        }
+      }
+
+      async function placeOrder() {
+        const name = document.getElementById("ck_name").value.trim();
+        const phone = document.getElementById("ck_phone").value.trim();
+        const addr = document.getElementById("ck_addr").value.trim();
+        const note = document.getElementById("ck_note").value.trim();
+        const pay = document.getElementById("ck_pay").value;
+
+        if (!name || !phone) return alert("Vui lòng nhập Họ tên và SĐT");
+
+        const items = activeItems();
+        const btn = document.querySelector("#drawerFoot .btn:last-child");
+        btn.disabled = true;
+        btn.textContent = "Đang xử lý...";
+
+        const custToken = localStorage.getItem("customer_token");
+
+        try {
+          const res = await fetch(API + "/orders", {
+            method: "POST",
+            headers: custToken
+              ? {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + custToken,
+                }
+              : { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              customer_name: name,
+              customer_phone: phone,
+              customer_address: addr,
+              items: items.map((c) => ({ product_id: c.id, quantity: c.qty })),
+              note,
+              payment_method: pay,
+              promo_code: appliedPromo ? appliedPromo.code : null,
+            }),
+          });
+
+          const data = await res.json();
+
+          // NẾU BACKEND BÁO LỖI -> HIỂN THỊ ALERT, KHÔNG CHUYỂN TRANG
+          if (!res.ok) {
+            alert("Lỗi đặt hàng: " + (data.error || "Không xác định"));
+            btn.disabled = false;
+            btn.textContent = "Đặt hàng";
+            return;
+          }
+
+          if (buyNowItem) buyNowItem = null;
+          else {
+            cart = [];
+            saveCart();
+          }
+
+          document.getElementById("drawerTitle").textContent =
+            "✅ Đặt hàng thành công";
+          document.getElementById(
+            "drawerBody"
+          ).innerHTML = `<div class="success-box"><div class="check">✅</div>
+      <h3>Đặt hàng thành công!</h3><p>Cảm ơn ${name}!</p>
+      <p style="margin-top:16px">Mã đơn:</p><div class="code">${data.code}</div>
+      <p>Tổng: <b style="color:#ee4d2d;font-size:16px">${fmt(
+        data.total
+      )}</b></p>
+      ${
+        data.promo_discount > 0
+          ? `<p style="color:#16a34a">Mã ${data.promo_code} (-${fmt(
+              data.promo_discount
+            )})</p>`
+          : ""
+      }
+      <p>Theo dõi bằng SĐT <b>${phone}</b></p></div>`;
+          document.getElementById(
+            "drawerFoot"
+          ).innerHTML = `<a href="/track.html?phone=${encodeURIComponent(
+            phone
+          )}" class="btn btn-block" style="text-align:center">📦 Theo dõi đơn</a>
+      <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="closeCart();loadProducts();">← Tiếp tục mua</button>`;
+          loadProducts();
+        } catch (e) {
+          // NẾU LỖI MẠNG HOẶC LỖI CODE -> ALERT
+          alert("Lỗi kết nối: " + e.message);
+          btn.disabled = false;
+          btn.textContent = "Đặt hàng";
+        }
+      }
+
+      async function init() {
+        renderUser();
+        updateBadge();
+        await Promise.all([loadCategories(), loadProducts()]);
+
+        const p = new URLSearchParams(location.search);
+        const bid = p.get("buynow");
+        if (bid) {
+          try {
+            const prod = await fetch(API + "/products/" + bid).then((r) =>
+              r.json()
+            );
+            if (!prod.error) {
+              buyNowItem = {
+                id: prod.id,
+                name: prod.name,
+                price: effectivePrice(prod),
+                original: prod.sell_price,
+                discount: prod.discount_percent || 0,
+                unit: prod.unit,
+                qty: 1,
+                cat: prod.category_id,
+              };
+              openCart();
+              showCheckout();
+            }
+          } catch (e) {}
+        }
+      }
+      init();
+    </script>
+  </body>
+</html>

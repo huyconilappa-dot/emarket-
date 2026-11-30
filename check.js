@@ -1,0 +1,1 @@
+const db = require('./database'); const orders = db.prepare('SELECT * FROM orders').all(); if (orders.length === 0) { console.log('❌ KHONG CO DON HANG NAO TRONG DATABASE'); } else { console.log('✅ Tim thay ' + orders.length + ' don hang:'); orders.forEach(o => { console.log('- Ma don: ' + o.order_code + ' | Trang thai: ' + o.status); }); }

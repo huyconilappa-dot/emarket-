@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Danh mục - eMarket</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>.tb{background:none;border:none;padding:10px 16px;cursor:pointer;color:#666;border-bottom:3px solid transparent;font-size:14px}
+.tb.active{color:#1e3a8a;border-bottom-color:#1e3a8a;font-weight:600}</style></head>
+<body><div id="nav"></div>
+<div class="container"><h1>Quản lý danh mục</h1>
+<div class="card">
+<div style="display:flex;gap:4px;border-bottom:1px solid #e5e7eb;margin-bottom:16px">
+<button class="tb active" data-tab="categories" onclick="sw('categories')">Loại</button>
+<button class="tb" data-tab="suppliers" onclick="sw('suppliers')">NCC</button>
+<button class="tb" data-tab="warehouses" onclick="sw('warehouses')">Kho</button>
+<button class="tb" data-tab="customer-types" onclick="sw('customer-types')">Loại KH</button></div>
+<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+<button class="btn" onclick="openF()">+ Thêm</button></div>
+<table id="tbl"><thead><tr id="th"></tr></thead><tbody></tbody></table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal">
+<h3 id="mt"></h3><div id="mb"></div>
+<div style="text-align:right;margin-top:16px">
+<button class="btn btn-secondary" onclick="document.getElementById('modal').classList.remove('show')">Hủy</button>
+<button class="btn" onclick="save()">Lưu</button></div></div></div>
+<script src="/js/common.js"></script><script src="/js/catalog.js"></script>
+</body></html>

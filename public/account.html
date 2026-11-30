@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Tài khoản - eMarket</title>
+    <link rel="stylesheet" href="/shop.css" />
+    <style>
+      .acc-wrap {
+        max-width: 900px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      .acc-tabs {
+        display: flex;
+        gap: 4px;
+        background: #fff;
+        border-radius: 8px;
+        padding: 4px;
+        margin-bottom: 16px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+      }
+      .acc-tabs button {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        color: #666;
+        border-radius: 6px;
+      }
+      .acc-tabs button.active {
+        background: #ee4d2d;
+        color: #fff;
+      }
+      .acc-card {
+        background: #fff;
+        border-radius: 10px;
+        padding: 24px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        margin-bottom: 16px;
+      }
+      .acc-card h3 {
+        color: #ee4d2d;
+        font-size: 18px;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #eee;
+      }
+      .profile-row {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px dashed #f0f0f0;
+        font-size: 14px;
+      }
+      .profile-row:last-child {
+        border-bottom: none;
+      }
+      .profile-row dt {
+        color: #888;
+      }
+      .profile-row dd {
+        font-weight: 500;
+      }
+      .stat-box {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .stat-item {
+        background: linear-gradient(135deg, #fff5f2, #ffe8e0);
+        border-radius: 10px;
+        padding: 16px;
+        text-align: center;
+      }
+      .stat-item .lbl {
+        font-size: 12px;
+        color: #888;
+        margin-bottom: 4px;
+      }
+      .stat-item .val {
+        font-size: 22px;
+        font-weight: bold;
+        color: #ee4d2d;
+      }
+      .loyalty-card {
+        background: linear-gradient(135deg, #ee4d2d 0%, #f53d2d 100%);
+        color: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+        position: relative;
+        overflow: hidden;
+      }
+      .loyalty-card::before {
+        content: "⭐";
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 100px;
+        opacity: 0.15;
+      }
+      .loyalty-card .card-label {
+        font-size: 12px;
+        opacity: 0.85;
+        margin-bottom: 4px;
+      }
+      .loyalty-card .card-num {
+        font-size: 22px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        font-family: "Courier New", monospace;
+        margin-bottom: 12px;
+      }
+      .loyalty-card .card-points {
+        font-size: 32px;
+        font-weight: bold;
+      }
+      .loyalty-card .card-points small {
+        font-size: 13px;
+        opacity: 0.85;
+        font-weight: normal;
+      }
+      .loyalty-card.empty {
+        background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+      }
+      .loyalty-card.empty::before {
+        content: "💳";
+      }
+      .order-item-card {
+        border: 1px solid #f0f0f0;
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+      .order-item-card .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+        border-bottom: 1px dashed #eee;
+      }
+      .order-code-link {
+        font-weight: bold;
+        color: #ee4d2d;
+        font-family: monospace;
+        font-size: 15px;
+      }
+      .order-status {
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .st-pending {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .st-processing {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      .st-completed {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .st-cancelled {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .order-line {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        font-size: 13px;
+      }
+      .order-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #eee;
+      }
+      .order-footer .total {
+        font-size: 17px;
+        font-weight: bold;
+        color: #ee4d2d;
+      }
+      .pw-form label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #555;
+        margin: 12px 0 4px;
+      }
+      .pw-form input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #999;
+      }
+      .empty-state .icon {
+        font-size: 48px;
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="shop-header">
+      <div class="shop-header-inner">
+        <a href="/shop.html" class="shop-logo">🛒 eMarket</a>
+        <div class="shop-search">
+          <input
+            placeholder="Tìm..."
+            onkeydown="if(event.key==='Enter')location.href='/shop.html?q='+encodeURIComponent(this.value)"
+          />
+          <button
+            onclick="location.href='/shop.html?q='+encodeURIComponent(document.querySelector('.shop-search input').value)"
+          >
+            Tìm
+          </button>
+        </div>
+        <div class="header-actions">
+          <a href="/shop.html">🛍️ Shop</a>
+          <a href="/track.html">📦 <span class="txt">Theo dõi</span></a>
+        </div>
+      </div>
+    </header>
+    <div class="acc-wrap" id="app">Đang tải...</div>
+    <div class="shop-toast" id="toast"></div>
+    <script>
+      const API = "/api";
+      const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
+      const fmtDate = (s) => {
+        if (!s) return "";
+        const d = new Date(s.replace(" ", "T"));
+        return (
+          d.toLocaleDateString("vi-VN") +
+          " " +
+          d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+        );
+      };
+      const getToken = () => localStorage.getItem("customer_token");
+      const getC = () =>
+        JSON.parse(localStorage.getItem("customer_user") || "null");
+      const setC = (u) =>
+        localStorage.setItem("customer_user", JSON.stringify(u));
+
+      // HÀM ĐĂNG XUẤT ĐÃ ĐƯỢC SỬA: XÓA CẢ GIỎ HÀNG
+      function logout() {
+        localStorage.removeItem("customer_token");
+        localStorage.removeItem("customer_user");
+        localStorage.removeItem("shop_cart"); // Xóa giỏ hàng khi đăng xuất
+        location.href = "/login.html";
+      }
+
+      function toast(m, e) {
+        const t = document.getElementById("toast");
+        t.textContent = m;
+        t.className = "shop-toast show" + (e ? " error" : "");
+        clearTimeout(t._tm);
+        t._tm = setTimeout(() => t.classList.remove("show"), 2500);
+      }
+      async function apiAuth(p, m = "GET", b = null) {
+        const o = {
+          method: m,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + getToken(),
+          },
+        };
+        if (b) o.body = JSON.stringify(b);
+        const r = await fetch(API + p, o);
+        if (r.status === 401 || r.status === 403) {
+          logout();
+          throw new Error("Hết phiên");
+        }
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || "Lỗi");
+        return d;
+      }
+      let state = { tab: "profile", profile: null, orders: [] };
+      async function init() {
+        if (!getToken()) {
+          location.href = "/login.html";
+          return;
+        }
+        try {
+          await loadAll();
+          render();
+        } catch (e) {
+          toast(e.message, true);
+        }
+      }
+      async function loadAll() {
+        const [p, o] = await Promise.all([
+          apiAuth("/shop/my-profile"),
+          apiAuth("/shop/my-orders"),
+        ]);
+        state.profile = p;
+        state.orders = o;
+        const c = getC() || {};
+        Object.assign(c, {
+          fullname: p.fullname,
+          phone: p.phone,
+          loyalty_points: p.loyalty_points,
+          loyalty_card: p.loyalty_card,
+        });
+        setC(c);
+      }
+      function render() {
+        const app = document.getElementById("app");
+        app.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+<h1 style="font-size:22px;color:#333">Xin chào, ${
+          state.profile.fullname
+        } 👋</h1>
+<button class="btn btn-outline" onclick="logout()" style="padding:8px 16px">Đăng xuất</button></div>
+<div class="acc-tabs">
+<button class="${
+          state.tab === "profile" ? "active" : ""
+        }" onclick="setTab('profile')">👤 Thông tin</button>
+<button class="${
+          state.tab === "orders" ? "active" : ""
+        }" onclick="setTab('orders')">📦 Đơn (${state.orders.length})</button>
+<button class="${
+          state.tab === "password" ? "active" : ""
+        }" onclick="setTab('password')">🔒 Đổi MK</button></div>
+<div id="tabContent"></div>`;
+        renderTab();
+      }
+      function setTab(t) {
+        state.tab = t;
+        render();
+      }
+      function renderTab() {
+        const el = document.getElementById("tabContent");
+        if (state.tab === "profile") el.innerHTML = rP();
+        else if (state.tab === "orders") el.innerHTML = rO();
+        else if (state.tab === "password") el.innerHTML = rW();
+      }
+      function rP() {
+        const p = state.profile;
+        return `<div class="acc-card"><h3>Thẻ thân thiết</h3>
+${
+  p.loyalty_card
+    ? `<div class="loyalty-card"><div class="card-label">THẺ KHÁCH HÀNG THÂN THIẾT</div>
+<div class="card-num">${p.loyalty_card}</div><div class="card-label">Điểm</div>
+<div class="card-points">${p.loyalty_points} <small>điểm</small></div></div>`
+    : `<div class="loyalty-card empty"><div class="card-label">CHƯA CÓ THẺ</div>
+<div style="font-size:15px;margin-top:12px">Mua đơn từ <b>100.000đ</b> để được cấp thẻ</div></div>`
+}
+<div class="stat-box"><div class="stat-item"><div class="lbl">Điểm</div><div class="val">${
+          p.loyalty_points || 0
+        }</div></div>
+<div class="stat-item"><div class="lbl">Tổng chi</div><div class="val">${fmt(
+          p.total_spent
+        )}</div></div>
+<div class="stat-item"><div class="lbl">Số đơn</div><div class="val">${
+          state.orders.length
+        }</div></div></div></div>
+<div class="acc-card"><h3>Thông tin cá nhân</h3>
+<dl><div class="profile-row"><dt>Mã KH</dt><dd>${p.code}</dd></div>
+<div class="profile-row"><dt>Họ tên</dt><dd>${p.fullname}</dd></div>
+<div class="profile-row"><dt>SĐT</dt><dd>${p.phone || "—"}</dd></div>
+<div class="profile-row"><dt>Email</dt><dd>${p.email || "—"}</dd></div>
+<div class="profile-row"><dt>Địa chỉ</dt><dd>${p.address || "—"}</dd></div>
+<div class="profile-row"><dt>Ngày ĐK</dt><dd>${fmtDate(
+          p.created_at
+        )}</dd></div></dl>
+<div style="margin-top:16px;text-align:right">
+<button class="btn btn-outline" onclick="openEdit()">✏️ Sửa</button></div></div>`;
+      }
+      const SL = {
+        pending: ["Chờ xác nhận", "st-pending"],
+        processing: ["Đang chuẩn bị", "st-processing"],
+        completed: ["Đã giao", "st-completed"],
+        cancelled: ["Đã hủy", "st-cancelled"],
+      };
+      function rO() {
+        if (!state.orders.length) {
+          return `<div class="acc-card"><div class="empty-state">
+<div class="icon">📭</div><div>Chưa có đơn</div>
+<a href="/shop.html" class="btn" style="margin-top:16px;display:inline-block">🛍️ Mua sắm</a></div></div>`;
+        }
+        return state.orders
+          .map((o) => {
+            const [l, c] = SL[o.status] || [o.status, ""];
+            return `<div class="acc-card" style="padding:16px"><div class="order-item-card">
+<div class="head"><div><div class="order-code-link">${o.order_code}</div>
+<div style="font-size:12px;color:#888;margin-top:2px">${fmtDate(
+              o.created_at
+            )}</div></div>
+<span class="order-status ${c}">${l}</span></div>
+${o.items
+  .map(
+    (it) => `<div class="order-line"><span>${it.product_name} × ${
+      it.quantity
+    }</span>
+<span>${fmt(it.total_price)}</span></div>`
+  )
+  .join("")}
+${
+  o.promo_code
+    ? `<div class="order-line" style="color:#16a34a"><span>🎟️ ${
+        o.promo_code
+      }</span>
+<span>-${fmt(o.promo_discount)}</span></div>`
+    : ""
+}
+<div class="order-footer"><span style="font-size:12px;color:#888">💵 ${
+              o.payment_method
+            }</span>
+<span class="total">${fmt(o.total)}</span></div></div></div>`;
+          })
+          .join("");
+      }
+      function rW() {
+        return `<div class="acc-card"><h3>Đổi mật khẩu</h3><div class="pw-form">
+<label>MK hiện tại *</label><input id="oP" type="password">
+<label>MK mới * (≥6)</label><input id="nP" type="password">
+<label>Nhập lại *</label><input id="nP2" type="password">
+<div style="text-align:right;margin-top:16px">
+<button class="btn" onclick="chPw()">Đổi MK</button></div></div></div>`;
+      }
+      async function chPw() {
+        const o = document.getElementById("oP").value;
+        const n = document.getElementById("nP").value;
+        const n2 = document.getElementById("nP2").value;
+        if (!o || !n) return toast("Nhập đủ", true);
+        if (n.length < 6) return toast("MK ≥6 ký tự", true);
+        if (n !== n2) return toast("MK không khớp", true);
+        try {
+          await apiAuth("/auth/customer/change-password", "POST", {
+            oldPassword: o,
+            newPassword: n,
+          });
+          toast("Đổi MK thành công");
+          document.getElementById("oP").value = "";
+          document.getElementById("nP").value = "";
+          document.getElementById("nP2").value = "";
+        } catch (e) {
+          toast(e.message, true);
+        }
+      }
+      function openEdit() {
+        const p = state.profile;
+        const html = `<div class="drawer-backdrop show" id="eBd" onclick="closeEdit()"></div>
+<div class="drawer show" style="width:480px"><div class="drawer-head">
+<h3>✏️ Cập nhật</h3><button onclick="closeEdit()">×</button></div>
+<div class="drawer-body"><div class="pw-form">
+<label>Họ tên *</label><input id="ep_fn" value="${p.fullname}">
+<label>Email</label><input id="ep_em" value="${p.email || ""}">
+<label>Địa chỉ</label><textarea id="ep_ad" rows="3" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px;font-family:inherit">${
+          p.address || ""
+        }</textarea>
+<p style="font-size:12px;color:#888;margin-top:12px">💡 SĐT không đổi được.</p></div></div>
+<div class="drawer-foot"><button class="btn btn-block" onclick="saveP()">Lưu</button></div></div>`;
+        const w = document.createElement("div");
+        w.id = "eW";
+        w.innerHTML = html;
+        document.body.appendChild(w);
+      }
+      function closeEdit() {
+        const e = document.getElementById("eW");
+        if (e) e.remove();
+      }
+      async function saveP() {
+        const fn = document.getElementById("ep_fn").value.trim();
+        const em = document.getElementById("ep_em").value.trim();
+        const ad = document.getElementById("ep_ad").value.trim();
+        if (!fn) return toast("Nhập tên", true);
+        try {
+          const r = await fetch(API + "/shop/update-profile", {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + getToken(),
+            },
+            body: JSON.stringify({ fullname: fn, email: em, address: ad }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error);
+          closeEdit();
+          await loadAll();
+          render();
+          toast("Đã cập nhật");
+        } catch (e) {
+          toast(e.message, true);
+        }
+      }
+      init();
+    </script>
+  </body>
+</html>

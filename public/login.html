@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Đăng nhập - eMarket</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <style>
+      .tabs {
+        display: flex;
+        margin-bottom: 20px;
+        background: #f3f4f6;
+        border-radius: 8px;
+        padding: 4px;
+      }
+      .tabs button {
+        flex: 1;
+        padding: 10px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        color: #666;
+        border-radius: 6px;
+      }
+      .tabs button.active {
+        background: #fff;
+        color: #1e3a8a;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-wrap">
+      <div class="login-box">
+        <h2>🛒 eMarket</h2>
+
+        <div class="tabs">
+          <button id="tc" class="active" onclick="switchTab('customer')">
+            👤 Khách hàng
+          </button>
+          <button id="ts" onclick="switchTab('staff')">🔑 Nhân viên</button>
+        </div>
+
+        <div>
+          <label id="lbl">Số điện thoại / Email</label>
+          <input id="u" placeholder="0901234567" autofocus />
+        </div>
+        <div style="margin-top: 12px">
+          <label>Mật khẩu</label>
+          <input id="p" type="password" placeholder="••••••" />
+        </div>
+
+        <div
+          id="err"
+          style="
+            color: #dc2626;
+            font-size: 13px;
+            margin-top: 8px;
+            min-height: 18px;
+          "
+        ></div>
+
+        <button
+          class="btn"
+          onclick="doLogin()"
+          style="width: 100%; margin-top: 16px; padding: 12px"
+        >
+          Đăng nhập
+        </button>
+
+        <p
+          id="rl"
+          style="
+            text-align: center;
+            margin-top: 16px;
+            font-size: 14px;
+            color: #666;
+          "
+        >
+          Chưa có tài khoản?
+          <a href="/register.html" style="color: #1e3a8a; font-weight: 600"
+            >Đăng ký</a
+          >
+        </p>
+        <p style="text-align: center; margin-top: 10px; font-size: 13px">
+          <a href="/shop.html" style="color: #888"
+            >← Xem shop không cần đăng nhập</a
+          >
+        </p>
+
+        <div
+          style="
+            text-align: center;
+            margin-top: 16px;
+            font-size: 11px;
+            color: #aaa;
+            line-height: 1.6;
+          "
+        >
+          <div id="dc"><b>Khách demo:</b> 0901234567 / 123456</div>
+          <div id="ds" style="display: none">
+            <b>Staff:</b> admin/admin123 · manager/manager123
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Tự động chuyển hướng nếu đã đăng nhập
+      (function () {
+        if (localStorage.getItem("token")) location.href = "/dashboard.html";
+        if (localStorage.getItem("customer_token"))
+          location.href = "/shop.html";
+      })();
+
+      let mode = "customer";
+
+      function switchTab(m) {
+        mode = m;
+        document
+          .getElementById("tc")
+          .classList.toggle("active", m === "customer");
+        document.getElementById("ts").classList.toggle("active", m === "staff");
+        if (m === "customer") {
+          document.getElementById("lbl").textContent = "Số điện thoại / Email";
+          document.getElementById("u").placeholder = "0901234567";
+          document.getElementById("rl").style.display = "block";
+          document.getElementById("dc").style.display = "block";
+          document.getElementById("ds").style.display = "none";
+        } else {
+          document.getElementById("lbl").textContent = "Tên đăng nhập";
+          document.getElementById("u").placeholder = "admin";
+          document.getElementById("rl").style.display = "none";
+          document.getElementById("dc").style.display = "none";
+          document.getElementById("ds").style.display = "block";
+        }
+        document.getElementById("u").value = "";
+        document.getElementById("p").value = "";
+        document.getElementById("err").textContent = "";
+      }
+
+      async function doLogin() {
+        const u = document.getElementById("u").value.trim();
+        const p = document.getElementById("p").value;
+        const err = document.getElementById("err");
+        err.textContent = "";
+
+        if (!u || !p) {
+          err.textContent = "Vui lòng nhập đầy đủ";
+          return;
+        }
+
+        const btn = event.target;
+        btn.disabled = true;
+        btn.textContent = "Đang đăng nhập...";
+
+        try {
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: u, password: p }),
+          });
+          const data = await res.json();
+
+          if (!res.ok) {
+            err.textContent = data.error;
+            btn.disabled = false;
+            btn.textContent = "Đăng nhập";
+            return;
+          }
+
+          if (data.user.type === "customer") {
+            // Lưu token khách
+            localStorage.setItem("customer_token", data.token);
+            localStorage.setItem("customer_user", JSON.stringify(data.user));
+
+            // XÓA GIỎ HÀNG CŨ KHI ĐĂNG NHẬP TÀI KHOẢN KHÁC
+            localStorage.removeItem("shop_cart");
+
+            location.href = "/shop.html";
+          } else {
+            // Lưu token nhân viên
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("user", JSON.stringify(data.user));
+            location.href = "/dashboard.html";
+          }
+        } catch (e) {
+          err.textContent = "Lỗi kết nối máy chủ";
+          btn.disabled = false;
+          btn.textContent = "Đăng nhập";
+        }
+      }
+
+      document.getElementById("p").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") doLogin();
+      });
+    </script>
+  </body>
+</html>

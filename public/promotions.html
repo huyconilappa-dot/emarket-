@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Mã khuyến mãi</title>
+<link rel="stylesheet" href="/css/style.css"></head>
+<body><div id="nav"></div>
+<div class="container"><h1>Mã khuyến mãi</h1>
+<div class="card">
+<div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+<button class="btn" onclick="openF()">+ Thêm mã</button></div>
+<table id="tbl"><thead><tr>
+<th>Mã</th><th>Mô tả</th><th>Giảm</th><th class="num">Đơn min</th>
+<th>Hiệu lực</th><th class="num">Dùng</th><th>Trạng thái</th><th></th>
+</tr></thead><tbody></tbody></table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal">
+<h3 id="mt">Thêm mã</h3><input type="hidden" id="pid">
+<div class="form-row"><div><label>Mã *</label><input id="fc" style="text-transform:uppercase"></div>
+<div><label>Mô tả</label><input id="fd"></div></div>
+<div class="form-row"><div><label>Loại</label>
+<select id="ft"><option value="percent">%</option><option value="fixed">VNĐ</option></select></div>
+<div><label>Giá trị *</label><input id="fv" type="number" value="10"></div>
+<div><label>Max (VNĐ)</label><input id="fm" type="number"></div></div>
+<div class="form-row"><div><label>Đơn min</label><input id="fmin" type="number" value="0"></div>
+<div><label>Giới hạn lượt</label><input id="fl" type="number"></div></div>
+<div class="form-row"><div><label>Từ ngày</label><input id="ff" type="date"></div>
+<div><label>Đến ngày</label><input id="fto" type="date"></div></div>
+<div id="arow" style="display:none;margin-bottom:12px">
+<label><input type="checkbox" id="fa" checked style="width:auto"> Hoạt động</label></div>
+<div style="text-align:right;margin-top:16px">
+<button class="btn btn-secondary" onclick="document.getElementById('modal').classList.remove('show')">Hủy</button>
+<button class="btn" onclick="save()">Lưu</button></div></div></div>
+<script src="/js/common.js"></script><script src="/js/promotions.js"></script>
+</body></html>

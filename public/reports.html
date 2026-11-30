@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Báo cáo - eMarket</title>
+<link rel="stylesheet" href="/css/style.css"></head>
+<body><div id="nav"></div>
+<div class="container"><h1>Báo cáo thống kê</h1>
+<div class="stats">
+<div class="stat"><div class="label">Doanh thu hôm nay</div><div class="value" id="tr">0đ</div></div>
+<div class="stat"><div class="label">Đơn hôm nay</div><div class="value" id="to">0</div></div>
+<div class="stat"><div class="label">Doanh thu tháng</div><div class="value" id="mr">0đ</div></div>
+<div class="stat"><div class="label">Khách</div><div class="value" id="cc">0</div></div>
+</div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+<h2>Doanh thu theo ngày</h2><div class="no-print">
+<button class="btn btn-sm btn-secondary" onclick="window.print()">🖨️ In</button>
+<button class="btn btn-sm btn-success" onclick="expRev()">📥 Excel</button></div></div>
+<div class="form-row no-print"><div><label>Từ</label><input type="date" id="from"></div>
+<div><label>Đến</label><input type="date" id="to2"></div>
+<div style="display:flex;align-items:flex-end"><button class="btn" onclick="loadRev()">Xem</button></div></div>
+<table id="tbr"><thead><tr><th>Ngày</th><th class="num">Số đơn</th><th class="num">Doanh thu</th></tr></thead><tbody></tbody></table></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+<h2>Top sản phẩm</h2><div class="no-print">
+<button class="btn btn-sm btn-secondary" onclick="window.print()">🖨️ In</button>
+<button class="btn btn-sm btn-success" onclick="expTop()">📥 Excel</button></div></div>
+<table id="tbt"><thead><tr><th>SP</th><th class="num">SL</th><th class="num">Doanh thu</th></tr></thead><tbody></tbody></table></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+<h2>Doanh thu theo NCC</h2><div class="no-print">
+<button class="btn btn-sm btn-secondary" onclick="window.print()">🖨️ In</button>
+<button class="btn btn-sm btn-success" onclick="expSup()">📥 Excel</button></div></div>
+<table id="tbs"><thead><tr><th>NCC</th><th class="num">SL</th><th class="num">Doanh thu</th></tr></thead><tbody></tbody></table></div>
+</div>
+<script src="/js/common.js"></script><script src="/js/reports.js"></script>
+</body></html>

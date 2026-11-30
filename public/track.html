@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Theo dõi đơn - eMarket</title><link rel="stylesheet" href="/shop.css"></head>
+<body>
+<header class="shop-header"><div class="shop-header-inner">
+<a href="/shop.html" class="shop-logo">🛒 eMarket</a>
+<div class="shop-search"><input placeholder="Tìm..." onkeydown="if(event.key==='Enter')location.href='/shop.html?q='+encodeURIComponent(this.value)">
+<button onclick="location.href='/shop.html?q='+encodeURIComponent(document.querySelector('.shop-search input').value)">Tìm</button></div>
+<div class="header-actions"><a href="/shop.html">🏠 <span class="txt">Shop</span></a>
+<a href="/account.html" id="accLink" style="display:none">👤 <span class="txt">TK</span></a></div></div></header>
+<div class="track-wrap"><div class="track-search"><h2>📦 Theo dõi đơn</h2>
+<p>Nhập số điện thoại đã đặt hàng</p>
+<div class="track-row"><input id="phoneInput" placeholder="0901234567">
+<button class="btn" onclick="track()">Tra cứu</button></div></div>
+<div id="results"></div></div>
+<div class="shop-toast" id="toast"></div>
+<script>
+const fmt=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
+const fmtDate=s=>{if(!s)return'';const d=new Date(s.replace(' ','T'));
+return d.toLocaleDateString('vi-VN')+' '+d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});};
+const ST={pending:{l:'Chờ xác nhận',c:'status-pending',s:0},processing:{l:'Đang CB',c:'status-processing',s:1},
+completed:{l:'Đã giao',c:'status-completed',s:2},cancelled:{l:'Đã hủy',c:'status-cancelled',s:-1}};
+const STEPS=[{l:'Đã đặt'},{l:'Chuẩn bị'},{l:'Đã giao'}];
+function toast(m,e){const t=document.getElementById('toast');t.textContent=m;
+t.className='shop-toast show'+(e?' error':'');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),2500);}
+async function track(){const phone=document.getElementById('phoneInput').value.trim();
+const el=document.getElementById('results');if(!phone){toast('Nhập SĐT',true);return;}
+el.innerHTML='<div class="empty-state">Đang tìm...</div>';
+try{const data=await fetch('/api/shop/track?phone='+encodeURIComponent(phone)).then(r=>r.json());
+if(!data.orders||!data.orders.length){el.innerHTML=`<div class="empty-state"><div class="icon">📭</div>
+<div>Không có đơn cho SĐT <b>${phone}</b></div><a href="/shop.html" class="btn" style="margin-top:16px">← Shop</a></div>`;return;}
+el.innerHTML=`<p style="text-align:center;color:#666;margin-bottom:16px">Xin chào <b>${data.customer.fullname}</b> — có <b>${data.orders.length}</b> đơn</p>`+
+data.orders.map(oc).join('');}catch(e){el.innerHTML=`<div class="empty-state">${e.message}</div>`;}}
+function oc(o){const s=ST[o.status]||{l:o.status,c:'',s:0};const isC=o.status==='cancelled';
+return `<div class="order-card"><div class="order-head">
+<div><div class="order-code">${o.order_code}</div>
+<div class="order-date">${fmtDate(o.created_at)}</div></div>
+<span class="status-pill ${s.c}">${s.l}</span></div>
+${!isC?`<div class="timeline">${STEPS.map((st,i)=>`<div class="tl-step ${i<s.s?'done':i===s.s?'active':''}">
+<div class="tl-dot"></div><div class="tl-label">${st.l}</div></div>`).join('')}</div>`:''}
+<div class="order-items">${o.items.map(it=>`<div class="order-item">
+<span>${it.product_name} × ${it.quantity}</span><span>${fmt(it.total_price)}</span></div>`).join('')}</div>
+${o.promo_code?`<div class="order-item" style="color:#16a34a"><span>🎟️ ${o.promo_code}</span><span>-${fmt(o.promo_discount)}</span></div>`:''}
+<div class="order-total">Tổng: ${fmt(o.total)}</div></div>`;}
+const up=new URLSearchParams(location.search).get('phone');
+if(up){document.getElementById('phoneInput').value=up;track();}
+document.getElementById('phoneInput').addEventListener('keydown',e=>{if(e.key==='Enter')track();});
+if(localStorage.getItem('customer_token')){document.getElementById('accLink').style.display='flex';}
+</script></body></html>

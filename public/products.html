@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hàng hóa - eMarket</title>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <div id="nav"></div>
+    <div class="container">
+      <h1>Quản lý hàng hóa</h1>
+      <div class="card">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 8px;
+            flex-wrap: wrap;
+          "
+        >
+          <input
+            id="search"
+            placeholder="Tìm theo tên/mã vạch..."
+            style="max-width: 300px"
+            oninput="render()"
+          />
+          <div style="display: flex; gap: 8px">
+            <button class="btn btn-success" onclick="exportCSV()">
+              📥 Xuất Excel
+            </button>
+            <button
+              class="btn btn-secondary"
+              onclick="document.getElementById('fi').click()"
+            >
+              📂 Nhập Excel
+            </button>
+            <input
+              type="file"
+              id="fi"
+              accept=".csv"
+              style="display: none"
+              onchange="importCSV(this)"
+            />
+            <button class="btn" onclick="openForm()">+ Thêm hàng</button>
+          </div>
+        </div>
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>Mã vạch</th>
+              <th>Tên</th>
+              <th>Loại</th>
+              <th>Nhà CC</th>
+              <th class="num">Giá nhập</th>
+              <th class="num">Giá bán</th>
+              <th class="num">Giảm</th>
+              <th>HOT</th>
+              <th>Hạn dùng</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-backdrop" id="modal">
+      <div class="modal">
+        <h3 id="mt">Thêm hàng hóa</h3>
+        <input type="hidden" id="pid" />
+        <div class="form-row">
+          <div><label>Mã vạch</label><input id="fb" /></div>
+          <div><label>Tên</label><input id="fnm" /></div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Loại hàng</label
+            ><select id="fc"></select>
+          </div>
+          <div>
+            <label>Nhà CC</label
+            ><select id="fs"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div><label>Đơn vị</label><input id="fu" value="cái" /></div>
+          <div>
+            <label>Giá nhập</label><input id="fcost" type="number" value="0" />
+          </div>
+          <div>
+            <label>Giá bán</label><input id="fsell" type="number" value="0" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>VAT (%)</label><input id="fv" type="number" value="0" />
+          </div>
+          <div><label>Hạn dùng</label><input id="fe" type="date" /></div>
+          <div>
+            <label>Min</label><input id="fmin" type="number" value="5" />
+          </div>
+          <div>
+            <label>Max</label><input id="fmax" type="number" value="1000" />
+          </div>
+        </div>
+        <div
+          class="form-row"
+          style="background: #fff8e7; padding: 12px; border-radius: 6px"
+        >
+          <div>
+            <label>🔥 Giảm giá (%)</label
+            ><input id="fd" type="number" value="0" min="0" max="100" />
+          </div>
+          <div style="display: flex; align-items: center; padding-top: 22px">
+            <label
+              style="
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                cursor: pointer;
+              "
+            >
+              <input
+                type="checkbox"
+                id="fhot"
+                style="width: auto; margin: 0"
+              /><span>⭐ Đánh dấu HOT</span></label
+            >
+          </div>
+        </div>
+        <div style="text-align: right; margin-top: 16px">
+          <button class="btn btn-secondary" onclick="closeForm()">Hủy</button>
+          <button class="btn" onclick="saveP()">Lưu</button>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div><label>Mã vạch</label><input id="fb" /></div>
+      <div><label>Tên</label><input id="fnm" /></div>
+    </div>
+    <!-- THÊM DÒNG NÀY -->
+    <div class="form-row">
+      <div style="flex: 1; grid-column: 1 / -1">
+        <label>Link Ảnh (URL hoặc /images/1.jpg)</label>
+        <input id="f_image" placeholder="https://..." />
+      </div>
+    </div>
+    <script src="/js/common.js"></script>
+    <script src="/js/products.js"></script>
+  </body>
+</html>
