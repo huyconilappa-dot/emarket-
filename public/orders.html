@@ -49,7 +49,10 @@
         <div id="mb"></div>
       </div>
     </div>
-
+    <p>
+      <b>Thanh toán:</b> ${o.payment_method} (${o.payment_status === 'paid' ?
+      'Đã thanh toán' : 'Chưa thanh toán'})
+    </p>
     <script src="/js/common.js"></script>
     <script src="/js/orders.js"></script>
   </body>

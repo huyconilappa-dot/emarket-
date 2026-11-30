@@ -96,8 +96,7 @@
         sortBy = "",
         searchQuery = "";
       let cart = JSON.parse(localStorage.getItem("shop_cart") || "[]");
-      let buyNowItem = null,
-        appliedPromo = null;
+      let buyNowItem = null;
 
       const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
       const catEmoji = (id) =>
@@ -320,7 +319,6 @@
       }
 
       function changeQty(i, d) {
-        appliedPromo = null;
         const items = activeItems();
         items[i].qty += d;
         if (items[i].qty <= 0) {
@@ -333,11 +331,9 @@
         }
         if (!buyNowItem) saveCart();
         renderCart();
-        if (document.getElementById("ck_name")) showCheckout();
       }
 
       function removeItem(i) {
-        appliedPromo = null;
         const items = activeItems();
         items.splice(i, 1);
         if (buyNowItem && !items.length) {
@@ -349,222 +345,101 @@
         renderCart();
       }
 
-      function renderSummary(st, td, pd) {
-        const t = Math.max(0, st - td - pd);
-        return `<div class="row"><span>Tạm tính</span><span>${fmt(
-          st
-        )}</span></div>
-    ${
-      td > 0
-        ? `<div class="row" style="color:#16a34a"><span>Giảm loại KH</span><span>-${fmt(
-            td
-          )}</span></div>`
-        : ""
-    }
-    ${
-      pd > 0
-        ? `<div class="row" style="color:#16a34a"><span>Mã ${
-            appliedPromo ? appliedPromo.code : ""
-          }</span><span>-${fmt(pd)}</span></div>`
-        : ""
-    }
-    <div class="row"><span>Ship</span><span style="color:#16a34a">Miễn phí</span></div>
-    <div class="row total"><span>Tổng</span><span>${fmt(t)}</span></div>`;
-      }
-
+      // Lưu giỏ hàng (hoặc sản phẩm "Mua ngay") rồi chuyển sang trang thanh toán.
+      // Mã khuyến mãi được nhập và kiểm tra ở checkout.html.
       function showCheckout() {
         const items = activeItems();
+        if (!items.length) return;
         const st = items.reduce((s, c) => s + c.price * c.qty, 0);
         const cust = currentCustomer();
 
-        document.getElementById("drawerTitle").textContent =
-          "📋 Thông tin đặt hàng";
-        document.getElementById("drawerBody").innerHTML = `
-    <div style="margin-bottom: 20px; background: #fafafa; padding: 12px; border-radius: 8px;">
-      <h4 style="margin-bottom: 10px; font-size: 14px; color: #333;">Sản phẩm đã chọn</h4>
-      ${items
-        .map(
-          (c, i) => `
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #ddd; padding: 10px 0;">
-          <div style="flex: 1; padding-right: 10px;">
-            <div style="font-size: 13px; font-weight: 600;">${c.name}</div>
-            <div style="font-size: 13px; color: #ee4d2d; font-weight: bold;">${fmt(
-              c.price
-            )}</div>
-          </div>
-          <div class="qty-ctrl" style="margin-top: 0;">
-            <button onclick="changeQty(${i}, -1)">−</button><span>${
-            c.qty
-          }</span><button onclick="changeQty(${i}, 1)">+</button>
-          </div>
-        </div>`
-        )
-        .join("")}
-    </div>
-    <div class="ck-form">
-      <label>Họ tên *</label><input id="ck_name" value="${
-        cust ? cust.fullname : ""
-      }" placeholder="Nguyễn Văn A">
-      <label>SĐT *</label><input id="ck_phone" value="${
-        cust ? cust.phone : ""
-      }" placeholder="0901234567">
-      <label>Địa chỉ</label><textarea id="ck_addr" rows="2"></textarea>
-      <label>Ghi chú</label><textarea id="ck_note" rows="2"></textarea>
-      <label>Thanh toán</label><select id="ck_pay"><option value="COD">COD</option></select>
-      <label>Mã khuyến mãi</label>
-      <div style="display:flex;gap:6px">
-        <input id="ck_promo" style="flex:1;text-transform:uppercase" value="${
-          appliedPromo ? appliedPromo.code : ""
-        }">
-        <button class="btn btn-outline" onclick="applyPromo()" style="white-space:nowrap">Áp dụng</button>
-      </div>
-      <div id="promoMsg" style="font-size:13px;margin-top:6px;min-height:18px">
-        ${
-          appliedPromo
-            ? `<span style="color:#16a34a">✓ Đã áp dụng: -${fmt(
-                appliedPromo.discount
-              )}</span>`
-            : ""
-        }
-      </div>
-    </div>
-    <div class="ck-summary" id="ckSummary">${renderSummary(
-      st,
-      0,
-      appliedPromo ? appliedPromo.discount : 0
-    )}</div>`;
+        localStorage.setItem(
+          "checkout_data",
+          JSON.stringify({
+            items: items, // giỏ hàng hoặc sản phẩm mua ngay
+            buyNow: !!buyNowItem,
+            name: cust ? cust.fullname : "",
+            phone: cust ? cust.phone : "",
+            address: "",
+            note: "",
+            promo_code: null,
+            discount: 0,
+            finalTotal: st,
+          })
+        );
 
-        document.getElementById(
-          "drawerFoot"
-        ).innerHTML = `<div style="display:flex;gap:8px">
-    <button class="btn btn-outline" style="flex:1" onclick="renderCart()">← Quay lại</button>
-    <button class="btn" style="flex:2" onclick="placeOrder()">Đặt hàng</button></div>`;
+        location.href = "/checkout.html";
       }
 
-      async function applyPromo() {
-        const code = document.getElementById("ck_promo").value.trim();
-        const phone = document.getElementById("ck_phone").value.trim();
-        const msg = document.getElementById("promoMsg");
-        if (!code) {
-          msg.innerHTML = '<span style="color:#dc2626">Nhập mã</span>';
-          return;
-        }
-
-        const items = activeItems();
-        const st = items.reduce((s, c) => s + c.price * c.qty, 0);
-        msg.innerHTML = '<span style="color:#888">Đang kiểm tra...</span>';
-
-        try {
-          const res = await fetch(API + "/check-promo", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code, subtotal: st, phone }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error);
-
-          appliedPromo = { code: data.code, discount: data.discount };
-          msg.innerHTML = `<span style="color:#16a34a">✓ -${fmt(
-            data.discount
-          )}</span>`;
-          document.getElementById("ckSummary").innerHTML = renderSummary(
-            st,
-            0,
-            data.discount
-          );
-        } catch (e) {
-          appliedPromo = null;
-          msg.innerHTML = `<span style="color:#dc2626">✗ ${e.message}</span>`;
-          document.getElementById("ckSummary").innerHTML = renderSummary(
-            st,
-            0,
-            0
-          );
-        }
-      }
-
-      async function placeOrder() {
-        const name = document.getElementById("ck_name").value.trim();
-        const phone = document.getElementById("ck_phone").value.trim();
-        const addr = document.getElementById("ck_addr").value.trim();
-        const note = document.getElementById("ck_note").value.trim();
-        const pay = document.getElementById("ck_pay").value;
-
-        if (!name || !phone) return alert("Vui lòng nhập Họ tên và SĐT");
-
-        const items = activeItems();
-        const btn = document.querySelector("#drawerFoot .btn:last-child");
-        btn.disabled = true;
-        btn.textContent = "Đang xử lý...";
-
+      async function processOrderAPI(orderData) {
         const custToken = localStorage.getItem("customer_token");
+        const headers = { "Content-Type": "application/json" };
+        if (custToken) headers.Authorization = "Bearer " + custToken;
 
         try {
           const res = await fetch(API + "/orders", {
             method: "POST",
-            headers: custToken
-              ? {
-                  "Content-Type": "application/json",
-                  Authorization: "Bearer " + custToken,
-                }
-              : { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({
-              customer_name: name,
-              customer_phone: phone,
-              customer_address: addr,
-              items: items.map((c) => ({ product_id: c.id, quantity: c.qty })),
-              note,
-              payment_method: pay,
-              promo_code: appliedPromo ? appliedPromo.code : null,
+              customer_name: orderData.name,
+              customer_phone: orderData.phone,
+              customer_address: orderData.address,
+              items: orderData.items.map((c) => ({
+                product_id: c.id,
+                quantity: c.qty,
+              })),
+              note: orderData.note,
+              payment_method: orderData.payment_method,
+              promo_code: orderData.promo_code || null,
             }),
           });
 
           const data = await res.json();
-
-          // NẾU BACKEND BÁO LỖI -> HIỂN THỊ ALERT, KHÔNG CHUYỂN TRANG
           if (!res.ok) {
             alert("Lỗi đặt hàng: " + (data.error || "Không xác định"));
-            btn.disabled = false;
-            btn.textContent = "Đặt hàng";
+            // Giữ nguyên checkout_data để khách sửa lại ở trang thanh toán
+            location.replace("/checkout.html");
             return;
           }
 
-          if (buyNowItem) buyNowItem = null;
-          else {
+          // Chỉ xóa giỏ hàng khi đặt từ giỏ (không phải "Mua ngay")
+          if (!orderData.buyNow) {
             cart = [];
             saveCart();
           }
+          buyNowItem = null;
+          localStorage.removeItem("checkout_data");
 
+          openCart();
           document.getElementById("drawerTitle").textContent =
             "✅ Đặt hàng thành công";
           document.getElementById(
             "drawerBody"
           ).innerHTML = `<div class="success-box"><div class="check">✅</div>
-      <h3>Đặt hàng thành công!</h3><p>Cảm ơn ${name}!</p>
+      <h3>Đặt hàng thành công!</h3><p>Cảm ơn ${orderData.name}!</p>
       <p style="margin-top:16px">Mã đơn:</p><div class="code">${data.code}</div>
-      <p>Tổng: <b style="color:#ee4d2d;font-size:16px">${fmt(
-        data.total
-      )}</b></p>
       ${
-        data.promo_discount > 0
-          ? `<p style="color:#16a34a">Mã ${data.promo_code} (-${fmt(
+        data.promo_code
+          ? `<p>Mã khuyến mãi: <b>${data.promo_code}</b> (-${fmt(
               data.promo_discount
             )})</p>`
           : ""
       }
-      <p>Theo dõi bằng SĐT <b>${phone}</b></p></div>`;
+      <p>Tổng: <b style="color:#ee4d2d;font-size:16px">${fmt(
+        data.total
+      )}</b></p>
+      <p>Phương thức: <b>${orderData.payment_method}</b></p>
+      <p>Theo dõi bằng SĐT <b>${orderData.phone}</b></p></div>`;
           document.getElementById(
             "drawerFoot"
           ).innerHTML = `<a href="/track.html?phone=${encodeURIComponent(
-            phone
+            orderData.phone
           )}" class="btn btn-block" style="text-align:center">📦 Theo dõi đơn</a>
       <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="closeCart();loadProducts();">← Tiếp tục mua</button>`;
           loadProducts();
         } catch (e) {
-          // NẾU LỖI MẠNG HOẶC LỖI CODE -> ALERT
           alert("Lỗi kết nối: " + e.message);
-          btn.disabled = false;
-          btn.textContent = "Đặt hàng";
+          location.replace("/checkout.html");
         }
       }
 
@@ -574,6 +449,23 @@
         await Promise.all([loadCategories(), loadProducts()]);
 
         const p = new URLSearchParams(location.search);
+
+        // Quay về từ checkout.html (process_order=1) thì tiến hành đặt hàng
+        if (p.get("process_order") === "1") {
+          const orderData = JSON.parse(
+            localStorage.getItem("checkout_data") || "null"
+          );
+          // Xóa ?process_order=1 khỏi URL để F5 không đặt hàng lần nữa
+          history.replaceState(null, "", "/shop.html");
+          if (orderData && orderData.items && orderData.items.length) {
+            await processOrderAPI(orderData);
+          } else {
+            showToast("Không có đơn hàng cần xử lý", true);
+          }
+          return; // Không chạy phần "Mua ngay" bên dưới
+        }
+
+        // Xử lý nút Mua Ngay (nếu có)
         const bid = p.get("buynow");
         if (bid) {
           try {

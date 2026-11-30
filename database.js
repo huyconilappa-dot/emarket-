@@ -1,8 +1,8 @@
-const Database = require('better-sqlite3');
-const path = require('path');
-const db = new Database(path.join(__dirname, 'emarket.db'));
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+const Database = require("better-sqlite3");
+const path = require("path");
+const db = new Database(path.join(__dirname, "emarket.db"));
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -120,10 +120,22 @@ CREATE TABLE IF NOT EXISTS promo_usages (
 );
 `);
 
-try { db.exec('ALTER TABLE customers ADD COLUMN password TEXT'); } catch {}
-try { db.exec('ALTER TABLE products ADD COLUMN discount_percent REAL DEFAULT 0'); } catch {}
-try { db.exec('ALTER TABLE products ADD COLUMN is_hot INTEGER DEFAULT 0'); } catch {}
-try { db.exec('ALTER TABLE orders ADD COLUMN promo_code TEXT'); } catch {}
-try { db.exec('ALTER TABLE orders ADD COLUMN promo_discount REAL DEFAULT 0'); } catch {}
-
+try {
+  db.exec("ALTER TABLE customers ADD COLUMN password TEXT");
+} catch {}
+try {
+  db.exec("ALTER TABLE products ADD COLUMN discount_percent REAL DEFAULT 0");
+} catch {}
+try {
+  db.exec("ALTER TABLE products ADD COLUMN is_hot INTEGER DEFAULT 0");
+} catch {}
+try {
+  db.exec("ALTER TABLE orders ADD COLUMN promo_code TEXT");
+} catch {}
+try {
+  db.exec("ALTER TABLE orders ADD COLUMN promo_discount REAL DEFAULT 0");
+} catch {}
+try {
+  db.exec('ALTER TABLE orders ADD COLUMN payment_status TEXT DEFAULT "unpaid"');
+} catch {}
 module.exports = db;

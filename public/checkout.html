@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>Thanh toán - eMarket</title>
+    <link rel="stylesheet" href="/shop.css" />
+    <style>
+      .ck-container {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 0 20px;
+      }
+      .ck-card {
+        background: #fff;
+        border-radius: 8px;
+        padding: 24px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+      }
+      .ck-title {
+        font-size: 20px;
+        color: #333;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+      }
+      .ck-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .ck-form .full {
+        grid-column: 1 / -1;
+      }
+      .ck-form label {
+        display: block;
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 4px;
+      }
+      .ck-input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 15px;
+        box-sizing: border-box;
+      }
+      .ck-input:focus {
+        outline: none;
+        border-color: #ee4d2d;
+      }
+      .ck-input:disabled {
+        background: #f5f5f5;
+        color: #555;
+      }
+      .promo-row {
+        display: flex;
+        gap: 10px;
+      }
+      .promo-row .ck-input {
+        flex: 1;
+        text-transform: uppercase;
+      }
+      .promo-row button {
+        padding: 0 20px;
+        border: 1px solid #ee4d2d;
+        background: #fff;
+        color: #ee4d2d;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .promo-row button:hover {
+        background: #fff5f2;
+      }
+      #promoMsg {
+        margin-top: 8px;
+        font-size: 14px;
+        min-height: 20px;
+      }
+      .pay-methods {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .pay-item {
+        border: 2px solid #eee;
+        border-radius: 8px;
+        padding: 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: all 0.2s;
+      }
+      .pay-item:hover {
+        border-color: #ee4d2d;
+        background: #fffaf8;
+      }
+      .pay-item.selected {
+        border-color: #ee4d2d;
+        background: #fff5f2;
+      }
+      .pay-item .name {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .qr-section {
+        display: none;
+        text-align: center;
+        margin-bottom: 20px;
+        padding: 20px;
+        background: #fafafa;
+        border-radius: 8px;
+      }
+      .qr-section img {
+        width: auto;
+        height: auto;
+        max-width: 280px;
+        max-height: 400px;
+        object-fit: contain;
+        margin-bottom: 12px;
+      }
+      .order-summary {
+        margin-bottom: 20px;
+        font-size: 15px;
+      }
+      .order-summary .row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .order-summary .total {
+        font-size: 20px;
+        font-weight: bold;
+        color: #ee4d2d;
+        border-top: 1px dashed #ddd;
+        padding-top: 10px;
+        margin-top: 10px;
+      }
+      .order-summary .hint {
+        font-size: 12px;
+        color: #888;
+        margin-top: 8px;
+      }
+      @media (max-width: 600px) {
+        .ck-form,
+        .pay-methods {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="shop-header">
+      <div class="shop-header-inner">
+        <a href="/shop.html" class="shop-logo">🛒 eMarket</a>
+        <div class="header-actions">
+          <a href="/shop.html">← Quay lại giỏ hàng</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="ck-container">
+      <!-- 1. Thông tin giao hàng -->
+      <div class="ck-card">
+        <h2 class="ck-title">Thông tin giao hàng</h2>
+        <div class="ck-form">
+          <div>
+            <label for="ck_name">Họ và tên</label>
+            <input id="ck_name" class="ck-input" placeholder="Nguyễn Văn A" />
+          </div>
+          <div>
+            <label for="ck_phone">Số điện thoại</label>
+            <input id="ck_phone" class="ck-input" placeholder="0901234567" />
+          </div>
+          <div class="full">
+            <label for="ck_address">Địa chỉ nhận hàng</label>
+            <input
+              id="ck_address"
+              class="ck-input"
+              placeholder="Số nhà, đường, phường/xã, quận/huyện"
+            />
+          </div>
+          <div class="full">
+            <label for="ck_note">Ghi chú (không bắt buộc)</label>
+            <input
+              id="ck_note"
+              class="ck-input"
+              placeholder="Ví dụ: giao giờ hành chính"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Mã khuyến mãi -->
+      <div class="ck-card">
+        <h2 class="ck-title">Mã khuyến mãi</h2>
+        <div class="promo-row">
+          <input
+            id="ck_promo"
+            class="ck-input"
+            placeholder="Nhập mã khuyến mãi"
+            autocomplete="off"
+          />
+          <button id="promoBtn" type="button" onclick="togglePromo()">
+            Áp dụng
+          </button>
+        </div>
+        <div id="promoMsg"></div>
+      </div>
+
+      <!-- 3. Thanh toán -->
+      <div class="ck-card">
+        <h2 class="ck-title">Phương thức thanh toán</h2>
+
+        <div class="pay-methods">
+          <div class="pay-item" onclick="selectPay('COD', this)">
+            <span style="font-size: 30px">💵</span>
+            <div class="name">Thanh toán khi nhận hàng (COD)</div>
+          </div>
+          <div class="pay-item" onclick="selectPay('BANK', this)">
+            <span style="font-size: 30px">🏦</span>
+            <div class="name">Chuyển khoản ngân hàng (QR)</div>
+          </div>
+          <div class="pay-item" onclick="selectPay('MOMO', this)">
+            <span style="font-size: 30px">📱</span>
+            <div class="name">Ví điện tử MoMo</div>
+          </div>
+          <div class="pay-item" onclick="selectPay('ZALOPAY', this)">
+            <span style="font-size: 30px">💳</span>
+            <div class="name">ZaloPay</div>
+          </div>
+        </div>
+
+        <div id="qrSection" class="qr-section">
+          <h3 id="qrTitle" style="margin-bottom: 10px">
+            Quét mã QR để thanh toán
+          </h3>
+          <p style="margin-bottom: 6px">
+            Số tiền: <b id="qrAmount" style="color: #ee4d2d"></b>
+          </p>
+          <p id="qrAccount" style="margin-bottom: 6px; display: none"></p>
+          <p style="color: #666; margin-bottom: 16px">
+            Nội dung: <b id="qrNote"></b>
+          </p>
+          <img id="qrImg" src="" alt="QR Code" />
+          <p id="qrHint" style="font-size: 13px; color: #888"></p>
+        </div>
+
+        <div id="orderSummary" class="order-summary"></div>
+
+        <button
+          id="submitBtn"
+          class="btn btn-block"
+          style="padding: 16px; font-size: 18px"
+          onclick="submitPayment()"
+        >
+          Xác nhận đặt hàng
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const API = "/api/shop";
+      const $ = (id) => document.getElementById(id);
+      const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
+
+      // Dữ liệu do shop.html lưu (gồm cả danh sách sản phẩm)
+      let orderData = JSON.parse(
+        localStorage.getItem("checkout_data") || "null"
+      );
+      const cart = (orderData && orderData.items) || [];
+
+      if (!cart.length) {
+        alert("Không có thông tin đơn hàng!");
+        location.replace("/shop.html");
+        throw new Error("Thiếu dữ liệu checkout"); // dừng script
+      }
+
+      let currentPayMethod = "";
+      let appliedPromo = null; // { code, discount }
+      const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+
+      function currentTotal() {
+        return Math.max(
+          0,
+          subtotal - (appliedPromo ? appliedPromo.discount : 0)
+        );
+      }
+
+      function renderSummary() {
+        const pd = appliedPromo ? appliedPromo.discount : 0;
+        $("orderSummary").innerHTML = `
+          <div class="row"><span>Tạm tính (${totalQty} SP)</span><span>${fmt(
+          subtotal
+        )}</span></div>
+          <div class="row"><span>Phí vận chuyển</span><span style="color:#16a34a">Miễn phí</span></div>
+          ${
+            pd > 0
+              ? `<div class="row" style="color:#16a34a"><span>Mã ${
+                  appliedPromo.code
+                }</span><span>-${fmt(pd)}</span></div>`
+              : ""
+          }
+          <div class="row total"><span>Tổng cộng</span><span>${fmt(
+            currentTotal()
+          )}</span></div>
+          <div class="hint">Ưu đãi theo hạng khách hàng (nếu có) sẽ được trừ thêm khi đặt hàng.</div>`;
+      }
+
+      // ---------- Mã khuyến mãi ----------
+      function setPromoMsg(html) {
+        $("promoMsg").innerHTML = html;
+      }
+
+      function togglePromo() {
+        if (appliedPromo) clearPromo();
+        else applyPromo();
+      }
+
+      function clearPromo() {
+        appliedPromo = null;
+        $("ck_promo").disabled = false;
+        $("ck_promo").value = "";
+        $("promoBtn").textContent = "Áp dụng";
+        setPromoMsg("");
+        renderSummary();
+        renderQR();
+      }
+
+      async function applyPromo() {
+        const code = $("ck_promo").value.trim();
+        const phone = $("ck_phone").value.replace(/\s/g, "");
+        if (!code) {
+          setPromoMsg(
+            '<span style="color:#dc2626">Vui lòng nhập mã khuyến mãi</span>'
+          );
+          return;
+        }
+
+        $("promoBtn").disabled = true;
+        setPromoMsg('<span style="color:#888">Đang kiểm tra...</span>');
+
+        try {
+          const res = await fetch(API + "/check-promo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, subtotal, phone }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Mã không hợp lệ");
+
+          appliedPromo = { code: data.code, discount: data.discount };
+          $("ck_promo").value = data.code;
+          $("ck_promo").disabled = true;
+          $("promoBtn").textContent = "Bỏ mã";
+          setPromoMsg(
+            `<span style="color:#16a34a">✓ Đã áp dụng mã ${
+              data.code
+            }, giảm ${fmt(data.discount)}</span>`
+          );
+        } catch (e) {
+          appliedPromo = null;
+          setPromoMsg(`<span style="color:#dc2626">✗ ${e.message}</span>`);
+        } finally {
+          $("promoBtn").disabled = false;
+          renderSummary();
+          renderQR();
+        }
+      }
+
+      $("ck_promo").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !appliedPromo) applyPromo();
+      });
+
+      // ---------- Thanh toán ----------
+      function selectPay(method, el) {
+        currentPayMethod = method;
+        document
+          .querySelectorAll(".pay-item")
+          .forEach((i) => i.classList.remove("selected"));
+        el.classList.add("selected");
+        renderQR();
+      }
+
+      // Ảnh QR nằm ở public/images/qr/ với tên bank, momo, zalopay.
+      // Đuôi file là .png, .jpg, .jpeg hoặc .webp đều được (tự dò).
+      const QR_EXTS = [".png", ".jpg", ".jpeg", ".webp"];
+
+      // Muốn QR ngân hàng tự điền sẵn số tiền + nội dung (VietQR) thì điền thông tin
+      // tài khoản vào đây, ví dụ:
+      //   { bankId: "bidv", accountNo: "SO_TAI_KHOAN", accountName: "TEN CHU TAI KHOAN" }
+      // Để null thì dùng ảnh bank.* trong public/images/qr/.
+      const BANK_DYNAMIC = null;
+
+      const QR_CONFIG = {
+        BANK: {
+          title: "Chuyển khoản ngân hàng",
+          file: "bank",
+        },
+        MOMO: {
+          title: "Thanh toán bằng MoMo",
+          file: "momo",
+          account: "SĐT MoMo: 0347905826",
+          hint: "Mở MoMo, chọn Quét mã, rồi nhập đúng số tiền và nội dung ở trên.",
+        },
+        ZALOPAY: {
+          title: "Thanh toán bằng ZaloPay",
+          file: "zalopay",
+          hint: "Mở ZaloPay, chọn Quét mã, rồi nhập đúng số tiền và nội dung ở trên.",
+        },
+      };
+
+      // Thử lần lượt: /images/qr/ rồi /images/, mỗi nơi thử các đuôi file
+      function showQRImage(img, name) {
+        const urls = [];
+        ["/images/qr/", "/images/"].forEach((dir) =>
+          QR_EXTS.forEach((ext) => urls.push(dir + name + ext))
+        );
+        let i = 0;
+        const next = () => {
+          if (i >= urls.length) {
+            img.onerror = null;
+            img.style.display = "none";
+            $("qrHint").textContent =
+              "Chưa có ảnh QR. Hãy bỏ file " +
+              name +
+              ".jpg vào thư mục public/images/qr/";
+            return;
+          }
+          img.src = urls[i++];
+        };
+        img.onerror = next;
+        next();
+      }
+
+      function renderQR() {
+        const qrSection = $("qrSection");
+        const cfg = QR_CONFIG[currentPayMethod];
+        if (!cfg) {
+          qrSection.style.display = "none";
+          return;
+        }
+        qrSection.style.display = "block";
+
+        const noteStr = (
+          $("ck_phone").value.trim() +
+          " " +
+          $("ck_name").value.trim()
+        ).trim();
+        $("qrTitle").textContent = cfg.title;
+        $("qrAmount").textContent = fmt(currentTotal());
+        $("qrNote").textContent = noteStr;
+        $("qrAccount").textContent = cfg.account || "";
+        $("qrAccount").style.display = cfg.account ? "block" : "none";
+
+        const img = $("qrImg");
+        img.style.display = "";
+
+        if (currentPayMethod === "BANK" && BANK_DYNAMIC) {
+          const b = BANK_DYNAMIC;
+          $("qrHint").textContent =
+            "Mở app ngân hàng, chọn quét QR. Số tiền và nội dung đã được điền sẵn.";
+          img.onerror = () => showQRImage(img, cfg.file); // lỗi mạng -> dùng ảnh có sẵn
+          img.src = `https://img.vietqr.io/image/${b.bankId}-${
+            b.accountNo
+          }-compact2.png?amount=${currentTotal()}&addInfo=${encodeURIComponent(
+            noteStr
+          )}&accountName=${encodeURIComponent(b.accountName)}`;
+        } else {
+          $("qrHint").textContent =
+            cfg.hint ||
+            "Mở app ngân hàng, quét mã QR rồi nhập đúng số tiền và nội dung ở trên.";
+          showQRImage(img, cfg.file);
+        }
+      }
+
+      // Cập nhật nội dung QR khi khách sửa tên / SĐT
+      $("ck_name").addEventListener("change", renderQR);
+      $("ck_phone").addEventListener("change", renderQR);
+
+      function submitPayment() {
+        const name = $("ck_name").value.trim();
+        const phone = $("ck_phone").value.replace(/\s/g, "");
+        const address = $("ck_address").value.trim();
+        const note = $("ck_note").value.trim();
+
+        if (!name) {
+          alert("Vui lòng nhập họ và tên!");
+          $("ck_name").focus();
+          return;
+        }
+        if (!/^0\d{9,10}$/.test(phone)) {
+          alert("Số điện thoại không hợp lệ (bắt đầu bằng 0, 10-11 số)!");
+          $("ck_phone").focus();
+          return;
+        }
+        if (!address) {
+          alert("Vui lòng nhập địa chỉ nhận hàng!");
+          $("ck_address").focus();
+          return;
+        }
+        if (!currentPayMethod) {
+          alert("Vui lòng chọn phương thức thanh toán!");
+          return;
+        }
+
+        Object.assign(orderData, {
+          name,
+          phone,
+          address,
+          note,
+          payment_method: currentPayMethod,
+          promo_code: appliedPromo ? appliedPromo.code : null,
+          discount: appliedPromo ? appliedPromo.discount : 0,
+          finalTotal: currentTotal(),
+        });
+        localStorage.setItem("checkout_data", JSON.stringify(orderData));
+
+        $("submitBtn").disabled = true;
+        $("submitBtn").textContent = "Đang xử lý...";
+
+        // shop.html sẽ đọc checkout_data và gọi API đặt hàng
+        location.href = "/shop.html?process_order=1";
+      }
+
+      // ---------- Khởi tạo ----------
+      $("ck_name").value = orderData.name || "";
+      $("ck_phone").value = orderData.phone || "";
+      $("ck_address").value = orderData.address || "";
+      $("ck_note").value = orderData.note || "";
+      renderSummary();
+
+      // Quay lại từ lỗi đặt hàng: áp dụng lại mã đã nhập để khách thấy kết quả kiểm tra
+      if (orderData.promo_code) {
+        $("ck_promo").value = orderData.promo_code;
+        applyPromo();
+      }
+    </script>
+  </body>
+</html>
